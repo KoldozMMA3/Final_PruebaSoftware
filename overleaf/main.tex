@@ -1,0 +1,237 @@
+\documentclass[12pt,a4paper]{article}
+
+% ==================== PAQUETES (100% COMPATIBLE CON OVERLEAF GRATUITO / pdfLaTeX) ====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!70!black]{hyperref}
+
+% Busca las imágenes tanto en la raíz de Overleaf como en una carpeta imagenes/
+\graphicspath{{./}{imagenes/}}
+
+% Colores institucionales suaves
+\definecolor{azulTitulo}{RGB}{22, 66, 118}
+\definecolor{verdeOk}{RGB}{21, 115, 71}
+\definecolor{bordeImg}{RGB}{200, 205, 212}
+
+% Macro para mostrar capturas grandes, legibles y con borde sutil
+\newcommand{\captura}[2]{%
+    \begin{figure}[H]
+        \centering
+        \setlength{\fboxsep}{2pt}%
+        \setlength{\fboxrule}{0.5pt}%
+        \fcolorbox{bordeImg}{white}{\includegraphics[width=0.96\textwidth]{#1}}%
+        \caption{#2}
+    \end{figure}
+}
+
+% Encabezado y pie de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{Informe de Pruebas de Software — Apache JMeter \& Selenium WebDriver}}
+\fancyhead[R]{\small\textcolor{gray}{2026}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\captionsetup{font=small,labelfont=bf}
+
+\begin{document}
+
+% ==================== PORTADA ====================
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\Large\bfseries\textcolor{azulTitulo}{UNIVERSIDAD LA SALLE}\par}
+    \vspace{0.35cm}
+    {\large Facultad / Escuela Profesional de Ingeniería de Sistemas / Software\par}
+    \vspace{1.8cm}
+
+    \rule{\linewidth}{1.5pt}\\[0.6cm]
+    {\LARGE\bfseries\textcolor{azulTitulo}{INFORME FINAL DE PRUEBAS DE SOFTWARE}\par}
+    \vspace{0.45cm}
+    {\Large Pruebas de Servicios REST con Apache JMeter 5.6.3 (Potter DB)\\
+    y Pruebas Funcionales Automatizadas con Selenium WebDriver 4 (EvilTester Forms)\par}
+    \vspace{0.4cm}
+    \rule{\linewidth}{1.5pt}
+
+    \vspace{1.8cm}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{rl}
+        \textbf{Curso:} & Pruebas de Software \\
+        \textbf{Docente:} & Luis Enrique Patiño Herrera \\
+        \textbf{Estudiante:} & Cristian Edward Carrizales Luna \\
+        \textbf{Repositorio GitHub:} & \url{https://github.com/KoldozMMA3/Final_PruebaSoftware.git} \\
+        \textbf{Fecha:} & 8 de diciembre de 2026 \\
+    \end{tabular}
+
+    \vfill
+    {\normalsize Proyecto Maven — Java 17 | JUnit 5.10.2 | Selenium 4.54.0 | Apache JMeter 5.6.3\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==================== 1. INTRODUCCIÓN ====================
+\section{Introducción y Objetivos}
+
+El presente informe documenta el diseño, implementación y ejecución de dos suites de pruebas automatizadas sobre aplicaciones web reales, aplicando buenas prácticas de aseguramiento de la calidad de software (QA):
+
+\begin{enumerate}
+    \item \textbf{Pruebas de API REST y rendimiento con Apache JMeter 5.6.3:} evaluación de 10 servicios públicos de la API JSON:API de \textbf{Potter DB} (\url{https://api.potterdb.com}), con extracción dinámica de identificadores (correlación), aserciones de código HTTP y estructura JSON, y generación de dashboard HTML.
+    \item \textbf{Pruebas funcionales E2E de interfaz web con Selenium WebDriver 4 y JUnit 5:} automatización de 10 escenarios independientes (casos positivos y negativos de validación) en la sección \textbf{Forms} de \textbf{EvilTester Test Pages} (\url{https://testpages.eviltester.com/pages/forms/}), con esperas explícitas y captura automática de evidencias.
+\end{enumerate}
+
+\subsection{Entorno Técnico Utilizado}
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.22}
+\caption{Resumen de herramientas y versiones utilizadas en el proyecto.}
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Componente} & \textbf{Versión / Configuración} \\
+\midrule
+Proyecto Maven & \texttt{com.pruebas.final:Actividad\_JMeter\_Selenium} (Eclipse IDE) \\
+Compilación Java & Java 17 (\texttt{-{}-release 17}, codificación \texttt{UTF-8}) \\
+Framework de Pruebas & JUnit 5 (\texttt{junit-jupiter:5.10.2}) + \texttt{maven-surefire-plugin:3.5.3} \\
+Automatización UI & Selenium WebDriver 4 (\texttt{selenium-java:4.54.0}, CDP v158) \\
+Navegador / Driver & Google Chrome 158.0.8127.108 / ChromeDriver 158.0.8127.107 \\
+Pruebas de API y Carga & Apache JMeter 5.6.3 \\
+Repositorio de Código & \url{https://github.com/KoldozMMA3/Final_PruebaSoftware.git} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== 2. PARTE 1: JMETER ====================
+\section{Parte 1: Pruebas de 10 Servicios REST en Potter DB con Apache JMeter}
+
+\subsection{Diseño del Plan de Pruebas}
+El plan se encuentra en \texttt{jmeter/PotterDB\_10Servicios.jmx} (compatible con Apache JMeter 5.6.3) y fue configurado contra \url{https://api.potterdb.com} siguiendo la documentación oficial (\url{https://docs.potterdb.com/}):
+
+\begin{itemize}
+    \item \textbf{HTTP Request Defaults:} protocolo \texttt{https}, servidor \texttt{api.potterdb.com}, codificación \texttt{UTF-8}.
+    \item \textbf{HTTP Header Manager:} cabecera global \texttt{Accept: application/vnd.api+json}.
+    \item \textbf{Thread Group (\texttt{TG\_PotterDB\_10Servicios}):} 5 usuarios virtuales, \textit{Ramp-Up} de 5 segundos, 2 iteraciones y un \texttt{Constant Timer} de 200 ms, generando \textbf{10 muestras por servicio (100 muestras totales)} sin provocar limitación de tasa (HTTP 429).
+    \item \textbf{Correlación dinámica (\texttt{JSON Extractor}):} extracción de \texttt{book\_id} en S01, \texttt{chapter\_id} en S03, \texttt{character\_id} en S05 y \texttt{movie\_id} en S08 mediante \texttt{\$.data[0].id}.
+    \item \textbf{Aserciones en los 10 servicios:} \texttt{Response Assertion} (código HTTP igual a \texttt{200}) y \texttt{JSON Assertion} (existencia del nodo \texttt{\$.data}).
+    \item \textbf{Nota técnica verificada en vivo:} en S10 se verificó que \textit{Expelliarmus} corresponde al campo \texttt{incantation} del hechizo \textit{Disarming Charm}, por lo que se utilizó \texttt{filter[\allowbreak incantation\_cont]=\allowbreak Expelliarmus} para retornar el registro real (\texttt{records: 1}). Asimismo, los parámetros con corchetes emplean \texttt{HTTPArgument} con codificación URL activada (\texttt{always\_encode=true}).
+\end{itemize}
+
+\subsection{Resultados Obtenidos en JMeter}
+La ejecución en modo no-GUI generó el archivo \texttt{evidencias/jmeter/resultados.csv} y el dashboard HTML en \texttt{evidencias/jmeter/reporte\_html/index.html}, logrando \textbf{100/100 muestras exitosas (0.00\% de error)}, un tiempo promedio global de \textbf{326.07 ms} y un rendimiento (\textit{throughput}) de \textbf{7.07 req/s}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.30}
+\caption{Resultados detallados de los 10 servicios REST de Potter DB en Apache JMeter 5.6.3.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X c c c c c}
+\toprule
+\textbf{Sampler} & \textbf{Endpoint (GET)} & \textbf{HTTP} & \textbf{N} & \textbf{Prom. (ms)} & \textbf{Mín / Máx (ms)} & \textbf{\% Error} \\
+\midrule
+\texttt{S01\_Listar\_Libros} & \texttt{/v1/books} & 200 & 10 & 659.70 & 406 / 1213 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S02\_Detalle\_Libro} & \texttt{/v1/books/\allowbreak\$\{book\_id\}} & 200 & 10 & 212.40 & 206 / 235 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S03\_Listar\_\allowbreak Capitulos\_Libro} & \texttt{/v1/books/\allowbreak\$\{book\_id\}/\allowbreak chapters} & 200 & 10 & 321.20 & 212 / 419 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S04\_Detalle\_Capitulo} & \texttt{/v1/books/\allowbreak\$\{book\_id\}/\allowbreak chapters/\allowbreak\$\{chapter\_id\}} & 200 & 10 & 210.90 & 206 / 222 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S05\_Listar\_\allowbreak Personajes\_Paginados} & \texttt{/v1/characters?\allowbreak page[size]=25\&\allowbreak page[number]=1} & 200 & 10 & 356.70 & 214 / 607 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S06\_Detalle\_Personaje} & \texttt{/v1/characters/\allowbreak\$\{character\_id\}} & 200 & 10 & 207.80 & 205 / 211 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S07\_Filtrar\_\allowbreak Ordenar\_Personajes} & \texttt{/v1/characters?\allowbreak filter[name\_cont]=\allowbreak Weasley\&\allowbreak sort=name} & 200 & 10 & 653.60 & 620 / 841 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S08\_Listar\_Peliculas} & \texttt{/v1/movies} & 200 & 10 & 214.90 & 205 / 251 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S09\_Listar\_Pociones} & \texttt{/v1/potions?\allowbreak page[size]=20} & 200 & 10 & 212.00 & 207 / 215 & \textcolor{verdeOk}{0.00\%} \\
+\texttt{S10\_Buscar\_Hechizo\_\allowbreak Expelliarmus} & \texttt{/v1/spells?\allowbreak filter[incantation\_cont]=\allowbreak Expelliarmus} & 200 & 10 & 211.50 & 207 / 225 & \textcolor{verdeOk}{0.00\%} \\
+\midrule
+\textbf{TOTAL} & \textbf{10 servicios REST (JSON:API)} & \textbf{200} & \textbf{100} & \textbf{326.07} & \textbf{205 / 1213} & \textbf{\textcolor{verdeOk}{0.00\%}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidencias de Ejecución en JMeter}
+
+\captura{pr1.png}{Estructura del plan \texttt{PotterDB\_10Servicios.jmx} en Apache JMeter 5.6.3 mostrando el Thread Group, los 10 samplers HTTP, extractores JSON y aserciones.}
+
+\captura{pr2.png}{Tabla estadística de resultados (Dashboard HTML / Summary Report) verificando 100 muestras totales y 0.00\% de error en los 10 servicios.}
+
+\captura{pr3.png}{Detalle de peticiones exitosas (HTTP 200 OK y respuesta JSON:API válida) en el listener \textit{View Results Tree} de Apache JMeter.}
+
+\captura{pr4.png}{Gráfico de tiempos de respuesta y desempeño obtenido en la ejecución de los 10 servicios de Potter DB.}
+
+% ==================== 3. PARTE 2: SELENIUM ====================
+\newpage
+\section{Parte 2: 10 Pruebas Automatizadas en Sección Forms con Selenium WebDriver 4}
+
+\subsection{Diseño de la Suite de Pruebas}
+Las pruebas fueron implementadas en la clase \texttt{com.pruebas.forms.EvilTesterFormsTest} bajo JUnit 5, usando \texttt{ChromeDriver}, ventana maximizada, esperas explícitas (\texttt{WebDriverWait}) y captura automática de pantalla (\texttt{TakesScreenshot}) al finalizar cada verificación. La suite cubre tanto \textbf{casos positivos (flujo feliz)} como \textbf{casos negativos de validación} (valores fuera de límite y formatos incorrectos de email/URL), asegurando una cobertura integral de la sección \textbf{Forms} de \url{https://testpages.eviltester.com/pages/forms/}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.24}
+\caption{Resumen de las 10 pruebas automatizadas con Selenium WebDriver 4 y JUnit 5.}
+\begin{tabularx}{\textwidth}{c l >{\raggedright\arraybackslash}X c c}
+\toprule
+\textbf{ID} & \textbf{Subpágina Forms} & \textbf{Escenario y Aserciones Principales} & \textbf{Tiempo (s)} & \textbf{Estado} \\
+\midrule
+01 & \texttt{html-form/} & Envío completo válido (usuario, clave, comentario, checkboxes \texttt{cb1/cb2}, radio \texttt{rd1}, multi-select \texttt{ms1/ms3}, dropdown \texttt{dd2}). & 4.06 & \textcolor{verdeOk}{\textbf{PASS}} \\
+02 & \texttt{html-form/} & Botón Reset: modifica campos, pulsa cancelar y valida restauración al estado inicial (\texttt{Comments...}, \texttt{cb3}, \texttt{rd2}, \texttt{dd3}). & 2.74 & \textcolor{verdeOk}{\textbf{PASS}} \\
+03 & \texttt{basic-inputs/} & Interacción con button, checkbox y radio (\texttt{Two}), envío y verificación de valores procesados (\texttt{checkbox=on}, \texttt{radio=Two}, \texttt{hidden=bob}). & 2.86 & \textcolor{verdeOk}{\textbf{PASS}} \\
+04 & \texttt{number-inputs/} & Valores numéricos válidos (\texttt{45} y \texttt{250}) con reglas activas (\texttt{min=27, max=68, step=2}), validando envío exitoso. & 2.75 & \textcolor{verdeOk}{\textbf{PASS}} \\
+05 & \texttt{number-inputs/} & \textbf{Caso negativo:} valor \texttt{100} superior a \texttt{max=68}; verifica bloqueo de envío, \texttt{rangeOverflow}, \texttt{:invalid} y \texttt{validationMessage}. & 2.75 & \textcolor{verdeOk}{\textbf{PASS}} \\
+06 & \texttt{text-inputs/} & Entradas válidas en 7 controles tipados (\texttt{text}, \texttt{search}, \texttt{password}, \texttt{email}, \texttt{url}, \texttt{tel}, \texttt{text-default}) y confirmación en resultados. & 3.04 & \textcolor{verdeOk}{\textbf{PASS}} \\
+07 & \texttt{text-inputs/} & \textbf{Caso negativo:} email (\texttt{correo-sin-arroba}) y URL (\texttt{formato-url-invalido}) inválidos; verifica bloqueo, \texttt{typeMismatch} y mensaje del navegador. & 2.48 & \textcolor{verdeOk}{\textbf{PASS}} \\
+08 & \texttt{other-text/} & Interacción con \texttt{textarea}, \texttt{multi-select} (\texttt{ms1/ms2}) y \texttt{dropdown} (\texttt{dd4}), validando datos recibidos. & 2.87 & \textcolor{verdeOk}{\textbf{PASS}} \\
+09 & \texttt{special-formats/} & Controles especiales (\texttt{color=\#ff5733}, \texttt{date=2026-12-08}, \texttt{time=14:30}, \texttt{month=2026-12}) y verificación en servidor. & 2.79 & \textcolor{verdeOk}{\textbf{PASS}} \\
+10 & \texttt{ajax/} & Carga dinámica \texttt{XmlHttpRequest} con \texttt{WebDriverWait}: selecciona \texttt{Desktop} (\texttt{id=2}), espera carga de \texttt{C++} (\texttt{language\_id=10}) y envía. & 5.39 & \textcolor{verdeOk}{\textbf{PASS}} \\
+\midrule
+\multicolumn{3}{r}{\textbf{Resumen Maven Surefire: 10 ejecutadas, 0 fallos, 0 errores, 0 omitidas}} & \textbf{31.73} & \textcolor{verdeOk}{\textbf{10/10 PASS}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidencias Capturadas por Caso de Prueba (Selenium)}
+
+\captura{pr5.png}{Prueba 01 — HTML Form: envío completo válido y validación de todos los campos procesados en \texttt{Submitted Values}.}
+
+\captura{pr6.png}{Prueba 02 — HTML Form: restauración del formulario a sus valores por defecto tras presionar el botón Reset (\texttt{cancel}).}
+
+\captura{pr7.png}{Prueba 03 — Basic Inputs Form: resultados recibidos tras interactuar con botón, checkbox y radio button.}
+
+\captura{pr8.png}{Prueba 04 — Number Inputs Form: envío exitoso de valores válidos dentro del rango y paso configurados (\texttt{45} y \texttt{250}).}
+
+\captura{pr9.png}{Prueba 05 (Caso negativo) — Number Inputs Form: ingreso intencional de \texttt{100} (mayor que \texttt{max=68}) demostrando que la validación HTML5/JS bloquea el envío y muestra el aviso nativo del navegador.}
+
+\captura{pr10.png}{Prueba 06 — Text Inputs Form: recepción correcta de los 7 campos tipados de texto, correo electrónico, URL y teléfono.}
+
+\captura{pr11.png}{Prueba 07 (Caso negativo) — Text Inputs Form: ingreso intencional de \texttt{correo-sin-arroba} y \texttt{formato-url-invalido} comprobando que la validación nativa HTML5 bloquea el envío y reporta \texttt{Inputs have errors}.}
+
+\captura{pr12.png}{Prueba 08 — Other Text Inputs Form: envío y verificación de \texttt{textarea}, \texttt{multi-select} (\texttt{ms1}, \texttt{ms2}) y \texttt{dropdown} (\texttt{dd4}).}
+
+\captura{pr13.png}{Prueba 09 — Special Format Inputs Form: envío y verificación de los campos formateados \texttt{color}, \texttt{date}, \texttt{month} y \texttt{time}.}
+
+\captura{pr14.png}{Prueba 10 — Ajax (\texttt{XmlHttpRequest}): selección dinámica sincronizada con \texttt{WebDriverWait} (\texttt{id=2} Desktop, \texttt{language\_id=10} C++) y envío validado.}
+
+\captura{pr15.png}{Ejecución global de la suite \texttt{EvilTesterFormsTest} en Eclipse IDE (JUnit 5) confirmando 10 pruebas aprobadas sin errores ni fallos.}
+
+% ==================== 4. CONCLUSIONES ====================
+\section{Conclusiones}
+
+\begin{itemize}
+    \item La combinación de \textbf{Apache JMeter 5.6.3} y \textbf{Selenium WebDriver 4 + JUnit 5} permite validar de forma complementaria tanto la capa de servicios REST (disponibilidad, contrato JSON:API y tiempos de respuesta) como la capa de presentación (interacción con formularios HTML5, JavaScript y peticiones asíncronas Ajax).
+    \item En la API de \textbf{Potter DB}, los 10 servicios respondieron con código \texttt{HTTP 200} y \textbf{0.00\% de error} sobre 100 peticiones totales, con un tiempo medio de \textbf{326.07 ms}, demostrando estabilidad y correcta correlación dinámica entre endpoints dependientes.
+    \item En la sección \textbf{Forms} de \textbf{EvilTester}, el 100\% de los casos automatizados (\textbf{10/10 PASS}) validaron tanto los envíos exitosos como los mecanismos de control y validación negativa del navegador, eliminando fragilidad mediante esperas explícitas y selectores inspeccionados en vivo.
+    \item El código fuente completo, el plan \texttt{.jmx} y las evidencias se encuentran disponibles en el repositorio GitHub: \url{https://github.com/KoldozMMA3/Final_PruebaSoftware.git}.
+\end{itemize}
+
+\end{document}

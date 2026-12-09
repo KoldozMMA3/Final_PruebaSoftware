@@ -1,0 +1,14 @@
+# Archivos compilados de Maven / Eclipse
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs temporales
+*.log
+!evidencias/jmeter/jmeter.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
